@@ -1,5 +1,5 @@
 /* HL-ILS Oefen-app service worker: offline app shell + Android share target. */
-const CACHE = 'hlil-oefen-v1';
+const CACHE = 'hlil-oefen-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 
 self.addEventListener('install', event => {
