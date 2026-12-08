@@ -5,138 +5,191 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HL Oefenen">
+<meta name="format-detection" content="telephone=no">
 <title>HL-ILS Oefen-app</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
-:root{--bg:#14161c;--panel:#1d2029;--panel2:#262a36;--line:#323848;--text:#eef1f7;--muted:#9aa3b5;--accent:#7c5cff;--accent2:#22c3a6;--warn:#f0b429;--bad:#ef5b5b;--radius:14px}
+:root{--bg:#14161c;--panel:#1d2029;--panel2:#262a36;--line:#323848;--text:#eef1f7;--muted:#9aa3b5;--accent:#7c5cff;--accent2:#22c3a6;--warn:#f0b429;--bad:#ef5b5b;--radius:14px;--hh:64px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,select,input{font:inherit;color:inherit}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent)}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;min-width:44px;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button.primary,.btn.primary{background:var(--accent);border-color:var(--accent)}
 button.ghost{background:transparent}
 button:disabled{opacity:.45}
-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header{display:flex;align-items:center;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid var(--line);position:-webkit-sticky;position:sticky;top:0;background:var(--bg);z-index:5}
+header>*+*{margin-left:10px}
 header h1{font-size:1.1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{padding:14px;max-width:1100px;margin:0 auto}
 .muted{color:var(--muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
-.chip{border-radius:999px;padding:8px 14px;min-height:38px;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;align-items:center;margin:-4px}
+.row>*{margin:4px}
+.chips{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-bottom:10px}
+.chips>*{margin-right:8px;flex:0 0 auto}
+.chip{border-radius:999px;padding:8px 16px;white-space:nowrap}
 .chip.on{background:var(--accent);border-color:var(--accent)}
-.song{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px}
-.song .t{flex:1;min-width:0}
+.song{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px}
+.song>*+*{margin-left:10px}
+.song .t{flex:1;min-width:0;cursor:pointer}
 .song .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .song small{color:var(--muted)}
 .empty{text-align:center;padding:40px 12px;color:var(--muted)}
 .drop{border:2px dashed var(--line);border-radius:var(--radius);padding:18px;text-align:center;color:var(--muted);margin-top:12px}
 .drop.hot{border-color:var(--accent);color:var(--text)}
-.transport{position:sticky;top:61px;z-index:4;background:var(--bg);padding:8px 0 10px}
+.transport{position:-webkit-sticky;position:sticky;top:var(--hh);z-index:4;background:var(--bg);padding:8px 0 10px}
 .time{font-variant-numeric:tabular-nums;color:var(--muted);min-width:110px;text-align:center}
-.seek{width:100%;accent-color:var(--accent);height:34px}
+.seek{width:100%;height:40px;margin:4px 0}
 .big{min-width:64px;font-size:1.3rem}
 .loop{font-size:.95rem}
 .loop.on{background:var(--accent2);border-color:var(--accent2);color:#06231d}
-.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin-top:8px}
-.strip{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:330px}
-.strip .icon{font-size:1.4rem;line-height:1}.strip .name{font-size:.8rem;text-align:center;height:2.4em;overflow:hidden;line-height:1.2;word-break:break-word}
+.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-gap:10px;margin-top:8px}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 4px;display:flex;flex-direction:column;align-items:center}
+.strip>*+*{margin-top:8px}
+.strip .icon{font-size:1.4rem;line-height:1}
+.strip .name{font-size:.8rem;text-align:center;height:2.4em;overflow:hidden;line-height:1.2;word-break:break-word}
 .strip .db{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.fader{writing-mode:vertical-lr;direction:rtl;width:44px;height:190px;accent-color:var(--accent);touch-action:none}
-@supports not (writing-mode:vertical-lr){.fader{transform:rotate(-90deg);width:190px;height:44px;margin:73px 0}}
-.ms{display:flex;gap:4px}
-.ms button{min-height:36px;padding:4px 10px;font-weight:700;font-size:.85rem}
+.fwrap{display:flex;align-items:stretch}
+.fwrap>*+*{margin-left:6px}
+.fader{position:relative;width:48px;height:200px;touch-action:none;cursor:ns-resize;-webkit-user-select:none;user-select:none;outline:none}
+.fader .rail,.fader .fill{position:absolute;left:21px;width:6px;bottom:0;border-radius:3px}
+.fader .rail{top:0;background:var(--panel2)}
+.fader .fill{background:var(--accent)}
+.fader .zero{position:absolute;left:12px;right:12px;height:2px;background:var(--muted);opacity:.6;bottom:86.96%}
+.fader .knob{position:absolute;left:2px;right:2px;height:26px;margin-bottom:-13px;background:#dfe3ec;border-radius:7px;box-shadow:0 2px 6px #0008}
+.fader .knob:after{content:"";position:absolute;left:8px;right:8px;top:12px;height:2px;background:#555}
+.fader:focus-visible .knob{outline:2px solid var(--accent2)}
+.ms{display:flex}
+.ms>*+*{margin-left:4px}
+.ms button{padding:4px 10px;font-weight:700;font-size:.9rem}
 .ms .m.on{background:var(--bad);border-color:var(--bad)}
 .ms .s.on{background:var(--warn);border-color:var(--warn);color:#2b2000}
 .strip.master{border-color:var(--accent)}
-.meter{width:6px;height:190px;background:var(--panel2);border-radius:3px;position:relative;overflow:hidden}
+.meter{width:6px;background:var(--panel2);border-radius:3px;position:relative;overflow:hidden}
 .meter i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,var(--accent2),var(--warn) 80%,var(--bad));height:0}
-.fwrap{display:flex;gap:6px;align-items:center}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .banner{background:#3a2d06;border:1px solid var(--warn);color:#ffe7a3;border-radius:10px;padding:10px 12px;margin:8px 0}
+.banner.info{background:#1b2a44;border-color:#4b74c9;color:#d6e4ff}
 .progress{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:8px}
 .progress i{display:block;height:100%;width:0;background:var(--accent)}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);max-width:420px;width:calc(100% - 32px)}
-dialog::backdrop{background:#000a}
+.modal{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);max-width:420px;width:100%;max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px}
 label.field{display:block;margin:10px 0}
-label.field select,label.field input{width:100%;padding:10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-top:4px}
+label.field select,label.field input{width:100%;padding:10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-top:4px;min-height:44px;font-size:16px}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;flex:1}
 .seg button.on{background:var(--accent)}
-@media (min-width:900px){.strips{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.fader{height:240px}.meter{height:240px}.strip{min-height:380px}}
+#update{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;background:#1b2a44;border:1px solid #4b74c9;border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px #000a}
+#update[hidden]{display:none}
+#update span{flex:1;margin-right:10px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:200px;cursor:pointer}
+@media (max-height:700px){.transport{position:static}.fader{height:170px}}
+@media (min-width:900px){.fader{height:250px}.strips{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}}
 </style>
 </head>
 <body>
-<header><button id="back" class="ghost" hidden aria-label="Terug">←</button><h1 id="title">HL-ILS Oefen-app</h1><button id="settings" class="ghost" aria-label="Instellingen">⚙︎</button></header>
-<main id="view"></main>
-<input id="file" type="file" multiple hidden>
-<dialog id="dlg"></dialog>
+<header id="hdr"><button id="back" class="ghost" hidden aria-label="Terug">←</button><h1 id="title">HL-ILS Oefen-app</h1><button id="settings" class="ghost" aria-label="Instellingen">⚙︎</button></header>
+<main id="view"><div class="empty">Laden…</div></main>
+<div id="dlg" class="modal" hidden><div class="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="update" hidden><span>Nieuwe versie beschikbaar.</span><button id="reload" class="primary">Herladen</button></div>
 <script>
 'use strict';
 /* HL-ILS Oefen-app: offline multitrack practice player for .hlmix packs
    (exported by the HL-ILS Recorder). Stored zip + manifest.json; songs and
-   per-song mixes live in IndexedDB on this device. */
-const APP_VERSION = '1.1.0';
-const $ = (s, el = document) => el.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+   per-song mixes live in IndexedDB on this device.
+   Compatibility target: iOS 14+ Safari, Android Chrome 80+, desktop Edge/Chrome/Firefox.
+   (No Array.at, Object.hasOwn, structuredClone, <dialog>, CSS :has / dvh.) */
+var APP_VERSION = '1.2.0';
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dbToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
-const sliderToDb = v => v <= 0 ? -Infinity : (v - 100) * 0.4; // slider 0..115 -> -40..+6 dB (0 = uit)
+const FMAX = 115; // slider 0..115 -> -40..+6 dB (0 = uit, 100 = 0 dB)
+const sliderToDb = v => v <= 0 ? -Infinity : (v - 100) * 0.4;
 const dbText = v => v <= 0 ? '−∞' : `${sliderToDb(v) > 0 ? '+' : ''}${sliderToDb(v).toFixed(1)} dB`;
+const errText = e => (e && (e.message || e.name)) || String(e || 'onbekende fout');
+const UA = navigator.userAgent;
+const IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
+const blobBuffer = b => b.arrayBuffer ? b.arrayBuffer() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsArrayBuffer(b); });
+const blobText = b => blobBuffer(b).then(buf => new TextDecoder().decode(buf));
+const toBlob = v => v instanceof Blob ? v : (v ? new Blob([v]) : null);
+function isQuota(e) { return /quota|space|disk/i.test(String(e && e.name) + ' ' + String(e && e.message)); }
+const QUOTA_MSG = 'Niet genoeg opslagruimte op dit toestel. Verwijder songs die je niet meer nodig hebt (⋯ → Verwijderen) of maak ruimte vrij op je toestel, en probeer opnieuw.';
 
 /* ---------- storage (IndexedDB) ---------- */
 const DB = (() => {
-  let db;
-  const open = () => db ? Promise.resolve(db) : new Promise((res, rej) => {
-    const r = indexedDB.open('hlil-oefen', 1);
+  let dbp = null;
+  // Safari 14 bug: the first indexedDB.open() can hang until indexedDB.databases() was poked.
+  const safariFix = () => {
+    const safari = /Safari\//.test(UA) && !/Chrom(e|ium)\/|Edg\//.test(UA);
+    if (!safari || !indexedDB.databases) return Promise.resolve();
+    let id;
+    return new Promise(res => { const poke = () => indexedDB.databases().then(res, res); id = setInterval(poke, 100); poke(); })
+      .then(() => clearInterval(id));
+  };
+  const open = () => dbp || (dbp = safariFix().then(() => new Promise((res, rej) => {
+    const r = indexedDB.open('hlil-oefen', 1); // keep version 1: the service worker opens the same DB
+    const timer = setTimeout(() => rej(new Error('De opslag van de browser reageert niet. Sluit de app volledig af en open ze opnieuw.')), 15000);
     r.onupgradeneeded = () => {
       const d = r.result;
-      d.createObjectStore('songs', {keyPath: 'id'});
-      d.createObjectStore('files');
-      d.createObjectStore('inbox', {autoIncrement: true});
-      d.createObjectStore('settings');
+      for (const [name, opts] of [['songs', {keyPath: 'id'}], ['files'], ['inbox', {autoIncrement: true}], ['settings']])
+        if (!d.objectStoreNames.contains(name)) d.createObjectStore(name, opts);
     };
-    r.onsuccess = () => { db = r.result; res(db); };
-    r.onerror = () => rej(r.error);
-  });
-  const tx = async (store, mode, fn) => {
+    r.onsuccess = () => { clearTimeout(timer); const d = r.result; d.onversionchange = () => { d.close(); dbp = null; }; res(d); };
+    r.onerror = () => { clearTimeout(timer); rej(r.error || new Error('Opslag kan niet geopend worden.')); };
+    r.onblocked = () => {};
+  })).catch(e => { dbp = null; throw e; }));
+  // One transaction per call; no awaits inside a transaction (Safari auto-commits).
+  const tx = async (stores, mode, fn) => {
     const d = await open();
     return new Promise((res, rej) => {
-      const t = d.transaction(store, mode), s = t.objectStore(store);
-      let out; const req = fn(s);
+      let t; try { t = d.transaction(stores, mode); } catch (e) { dbp = null; return rej(e); }
+      let out; const req = fn(t);
       if (req) req.onsuccess = () => { out = req.result; };
-      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+      t.oncomplete = () => res(out);
+      t.onabort = () => rej(t.error || new Error('Opslaan mislukt.'));
     });
   };
   return {
-    all: store => tx(store, 'readonly', s => s.getAll()),
-    get: (store, key) => tx(store, 'readonly', s => s.get(key)),
-    put: (store, value, key) => tx(store, 'readwrite', s => key === undefined ? s.put(value) : s.put(value, key)),
-    del: (store, key) => tx(store, 'readwrite', s => s.delete(key)),
-    takeInbox: async () => { const items = await tx('inbox', 'readonly', s => s.getAll()); await tx('inbox', 'readwrite', s => s.clear()); return items || []; },
+    all: store => tx(store, 'readonly', t => t.objectStore(store).getAll()),
+    get: (store, key) => tx(store, 'readonly', t => t.objectStore(store).get(key)),
+    put: (store, value, key) => tx(store, 'readwrite', t => key === undefined ? t.objectStore(store).put(value) : t.objectStore(store).put(value, key)),
+    del: (store, key) => tx(store, 'readwrite', t => t.objectStore(store).delete(key)),
+    clear: store => tx(store, 'readwrite', t => t.objectStore(store).clear()),
+    addSong: (song, data) => tx(['files', 'songs'], 'readwrite', t => { t.objectStore('files').put(data, song.id); t.objectStore('songs').put(song); }),
+    delSong: id => tx(['files', 'songs'], 'readwrite', t => { t.objectStore('files').delete(id); t.objectStore('songs').delete(id); }),
   };
 })();
 
-/* ---------- .hlmix reader (stored zip, no compression) ---------- */
+/* ---------- .hlmix reader (stored zip, no compression; only slices are read) ---------- */
 async function readZip(blob) {
+  if (blob.size < 22) throw new Error('Dit is geen oefenpakket (bestand te klein).');
   const tailSize = Math.min(blob.size, 65557);
-  const tail = new DataView(await blob.slice(blob.size - tailSize).arrayBuffer());
+  const tail = new DataView(await blobBuffer(blob.slice(blob.size - tailSize)));
   let eocd = -1;
   for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('Dit is geen oefenpakket (geen zip).');
+  if (eocd < 0) throw new Error('Dit is geen oefenpakket (geen .hlmix).');
   const count = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOffset = tail.getUint32(eocd + 16, true);
-  const cd = new DataView(await blob.slice(cdOffset, cdOffset + cdSize).arrayBuffer());
-  const entries = {}; let p = 0;
+  if (cdOffset + cdSize > blob.size) throw new Error('Oefenpakket is onvolledig (download opnieuw uit WhatsApp).');
+  const cd = new DataView(await blobBuffer(blob.slice(cdOffset, cdOffset + cdSize)));
+  const entries = {}; let p = 0; const td = new TextDecoder();
   for (let n = 0; n < count; n++) {
-    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error('Beschadigd oefenpakket.');
+    if (p + 46 > cd.byteLength || cd.getUint32(p, true) !== 0x02014b50) throw new Error('Beschadigd oefenpakket.');
     const method = cd.getUint16(p + 10, true), size = cd.getUint32(p + 20, true);
     const nameLen = cd.getUint16(p + 28, true), extraLen = cd.getUint16(p + 30, true), commentLen = cd.getUint16(p + 32, true);
     const local = cd.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nameLen));
+    const name = td.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nameLen));
     entries[name] = {method, size, local};
     p += 46 + nameLen + extraLen + commentLen;
   }
@@ -144,32 +197,49 @@ async function readZip(blob) {
     const e = entries[name];
     if (!e) throw new Error(`Ontbreekt in pakket: ${name}`);
     if (e.method !== 0) throw new Error('Pakket is gecomprimeerd; exporteer opnieuw vanuit HL-ILS.');
-    const head = new DataView(await blob.slice(e.local, e.local + 30).arrayBuffer());
+    const head = new DataView(await blobBuffer(blob.slice(e.local, e.local + 30)));
+    if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw new Error('Beschadigd oefenpakket.');
     const start = e.local + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+    if (start + e.size > blob.size) throw new Error('Oefenpakket is onvolledig (download opnieuw uit WhatsApp).');
     return blob.slice(start, start + e.size);
   };
   return {entries, file};
 }
 async function readManifest(blob) {
   const zip = await readZip(blob);
-  const m = JSON.parse(await (await zip.file('manifest.json')).text());
-  if (m.format !== 'hlmix') throw new Error('Onbekend formaat (geen HL-ILS oefenpakket).');
+  let m;
+  try { m = JSON.parse(await blobText(await zip.file('manifest.json'))); } catch (e) { throw new Error(/Ontbreekt|Beschadigd|onvolledig/.test(errText(e)) ? errText(e) : 'Beschadigd oefenpakket (manifest).'); }
+  if (!m || m.format !== 'hlmix') throw new Error('Onbekend formaat (geen HL-ILS oefenpakket).');
+  if (!Array.isArray(m.channels) || !Array.isArray(m.groups) || !m.channels.length) throw new Error('Oefenpakket bevat geen sporen.');
+  for (const t of m.channels.concat(m.groups)) if (!t || !t.id || !t.file || !zip.entries[t.file]) throw new Error(`Spoor ontbreekt in pakket: ${t && (t.file || t.id)}`);
   return {zip, manifest: m};
 }
 
-/* ---------- settings ---------- */
+/* ---------- settings & memory budget ---------- */
 const settings = {mode: 'auto', rate: 'auto'};
-async function loadSettings() { Object.assign(settings, (await DB.get('settings', 'app')) || {}); }
-function saveSettings() { DB.put('settings', {...settings}, 'app'); }
-function lowMemoryDevice() {
+async function loadSettings() { try { Object.assign(settings, (await DB.get('settings', 'app')) || {}); } catch (e) {} }
+function saveSettings() { DB.put('settings', Object.assign({}, settings), 'app').catch(() => {}); }
+// Decoded audio lives in RAM as 32-bit float: tracks x seconds x rate x 4 bytes.
+function memoryBudgetMB() {
   const mem = navigator.deviceMemory; // Chrome/Android only
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  return (mem && mem < 6) || ios;
+  if (IOS) return 170;                 // Safari kills the tab well before the device RAM is full
+  if (mem && mem <= 2) return 150;
+  if (mem && mem <= 4) return 300;
+  if (mem && mem >= 8) return 900;
+  return /Android|Mobile/i.test(UA) ? 250 : 600;
 }
-function effectiveMode() { return settings.mode === 'auto' ? (lowMemoryDevice() ? 'groups' : 'channels') : settings.mode; }
-function sampleRateFor(mode) {
+const estimateMB = (n, sec, rate) => n * (sec || 300) * rate * 4 / 1048576;
+function trackCount(song, mode) { return mode === 'groups' ? song.manifest.groups.length : song.manifest.channels.length; }
+function autoMode(song) {
+  if (settings.mode !== 'auto') return settings.mode;
+  return estimateMB(trackCount(song, 'channels'), song.duration, 22050) <= memoryBudgetMB() ? 'channels' : 'groups';
+}
+function sampleRateFor(song, mode) {
   if (settings.rate !== 'auto') return Number(settings.rate);
-  return mode === 'channels' ? 24000 : 32000; // memory: decoded audio lives in RAM
+  const n = trackCount(song, mode), budget = memoryBudgetMB();
+  const max = (song.mix && song.mix.safeRate) || 44100;
+  for (const r of [44100, 32000, 24000]) if (r <= max && estimateMB(n, song.duration, r) <= budget) return r;
+  return 22050;
 }
 
 /* ---------- import ---------- */
@@ -179,288 +249,518 @@ async function importFiles(files, folder) {
     try {
       const {manifest} = await readManifest(f);
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-      await DB.put('files', f, id);
-      await DB.put('songs', {id, title: manifest.title || f.name.replace(/\.(hlmix|zip)$/i, ''), folder: folder || currentFolder || 'Alle songs',
-        added: new Date().toISOString(), duration: manifest.duration, manifest, size: f.size, mix: null, fileName: f.name});
-      added.push(manifest.title || f.name);
-    } catch (e) { failed.push(`${f.name}: ${e.message}`); }
+      const name = f.name || 'song.hlmix';
+      const song = {id, title: String(manifest.title || name.replace(/\.(hlmix|zip)$/i, '')), folder: folder || currentFolder || 'Alle songs',
+        added: new Date().toISOString(), duration: Number(manifest.duration) || 0, manifest, size: f.size, mix: null, fileName: name};
+      try { await DB.addSong(song, f); }
+      catch (e) {
+        if (isQuota(e)) throw e;
+        // Some Safari versions refuse to store File/Blob objects: store the bytes instead.
+        await DB.addSong(song, await blobBuffer(f));
+      }
+      added.push(song.title);
+    } catch (e) { failed.push(`${f.name || 'bestand'}: ${isQuota(e) ? QUOTA_MSG : errText(e)}`); }
   }
-  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   return {added, failed};
+}
+const importMessage = (r, prefix) => [r.added.length ? `${prefix || 'Toegevoegd'}: ${r.added.map(esc).join(', ')}` : '', r.failed.length ? `Niet gelukt: ${r.failed.map(esc).join('<br>')}` : ''].filter(Boolean).join('<br>');
+
+/* ---------- audio context (one per page, unlocked in a user gesture) ---------- */
+const AC = window.AudioContext || window.webkitAudioContext;
+const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+let silentEl = null;
+function silentAudio() { // iOS < 16.4: keeps Web Audio audible with the ring/silent switch on
+  if (!IOS || (navigator.audioSession && 'type' in navigator.audioSession)) return null;
+  if (silentEl) return silentEl;
+  const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(b, 44).fill(128);
+  silentEl = document.createElement('audio');
+  silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny'); silentEl.loop = true; silentEl.preload = 'auto';
+  silentEl.src = URL.createObjectURL(new Blob([b], {type: 'audio/wav'}));
+  return silentEl;
+}
+function decodeWith(ctx, data) {
+  return new Promise((res, rej) => {
+    let p;
+    try { p = ctx.decodeAudioData(data, res, e => rej(e || new Error('Audio kan niet gedecodeerd worden.'))); } catch (e) { return rej(e); }
+    if (p && p.then) p.then(res, e => rej(e || new Error('Audio kan niet gedecodeerd worden.')));
+  });
 }
 
 /* ---------- player engine ---------- */
 const player = {
-  ctx: null, song: null, mode: null, tracks: [], master: null, sources: [], playing: false,
-  offset: 0, startedAt: 0, duration: 0, loop: {a: null, b: null, on: false}, timer: null, analysers: [],
-  position() { return this.playing ? Math.min(this.duration, this.offset + (this.ctx.currentTime - this.startedAt)) : this.offset; },
+  ctx: null, master: null, song: null, mode: null, rate: 0, tracks: [], sources: [], playing: false,
+  offset: 0, startedAt: 0, duration: 0, loop: {a: null, b: null, on: false}, activeLoop: null, timer: null, token: 0, masterValue: 100,
+  ensureCtx() {
+    if (this.ctx && this.ctx.state !== 'closed') return this.ctx;
+    if (!AC) throw new Error('Deze browser ondersteunt geen Web Audio. Gebruik Safari, Chrome of Edge (recente versie).');
+    try { this.ctx = new AC({latencyHint: 'playback'}); } catch (e) { this.ctx = new AC(); }
+    if (navigator.audioSession && 'type' in navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch (e) {} }
+    this.ctx.onstatechange = () => { // iOS: phone call / lock screen -> 'interrupted' or 'suspended'
+      if (this.ctx && this.playing && this.ctx.state !== 'running') { this.pause(); updateTransport(); saveMix(); }
+    };
+    this.wire();
+    return this.ctx;
+  },
+  wire() { // (re)build the node graph for the current context; buffers are reusable
+    const ctx = this.ctx;
+    this.master = ctx.createGain(); this.master.connect(ctx.destination);
+    for (const t of this.tracks) {
+      t.gain = ctx.createGain(); t.analyser = ctx.createAnalyser(); t.analyser.fftSize = 256;
+      t.gain.connect(t.analyser); t.analyser.connect(this.master);
+    }
+    this.applyGains(true);
+  },
+  async resetCtx() { const old = this.ctx; this.ctx = null; this.sources = []; if (old) try { await old.close(); } catch (e) {} this.ensureCtx(); },
+  position() {
+    if (!this.playing || !this.ctx) return this.offset;
+    let p = this.offset + Math.max(0, this.ctx.currentTime - this.startedAt);
+    const L = this.activeLoop;
+    if (L && p >= L.b) p = L.a + (p - L.a) % (L.b - L.a);
+    return Math.min(this.duration, p);
+  },
   async load(song, mode, onProgress) {
     this.unload();
-    const rate = sampleRateFor(mode);
-    const AC = window.AudioContext || window.webkitAudioContext;
-    try { this.ctx = new AC({sampleRate: rate, latencyHint: 'playback'}); } catch { this.ctx = new AC(); }
-    this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
-    const blob = await DB.get('files', song.id);
-    if (!blob) throw new Error('Songbestand niet gevonden op dit toestel.');
+    const token = ++this.token;
+    const rate = sampleRateFor(song, mode);
+    let blob = toBlob(await DB.get('files', song.id));
+    if (!blob) throw new Error('Songbestand niet gevonden op dit toestel. Voeg het oefenpakket opnieuw toe.');
     const {zip, manifest} = await readManifest(blob);
     const list = mode === 'groups' ? manifest.groups.map(g => ({id: g.id, name: g.name, file: g.file, group: g.id}))
       : manifest.channels.map(c => ({id: c.id, name: c.name, file: c.file, group: c.group}));
-    this.tracks = [];
+    const tracks = [];
+    // One track at a time, resampled to the memory-friendly rate; the compressed
+    // bytes are released (detached) by decodeAudioData before the next track.
+    let offline = null;
     for (let i = 0; i < list.length; i++) {
+      if (token !== this.token) return false;
       const item = list[i];
-      const data = await (await zip.file(item.file)).arrayBuffer();
-      const buffer = await new Promise((res, rej) => this.ctx.decodeAudioData(data, res, rej));
-      const gain = this.ctx.createGain(), analyser = this.ctx.createAnalyser();
-      analyser.fftSize = 256; gain.connect(analyser); analyser.connect(this.master);
-      this.tracks.push({...item, buffer, gain, analyser, value: 100, mute: false, solo: false});
-      onProgress?.((i + 1) / list.length);
+      let buffer = null;
+      if (OAC && !offline) { try { offline = new OAC(1, 1, rate); } catch (e) { offline = false; } }
+      if (offline) { try { buffer = await decodeWith(offline, await blobBuffer(await zip.file(item.file))); } catch (e) { offline = false; } }
+      if (!buffer) buffer = await decodeWith(this.ensureCtx(), await blobBuffer(await zip.file(item.file)));
+      tracks.push(Object.assign({}, item, {buffer, value: 100, mute: false, solo: false}));
+      if (onProgress) onProgress((i + 1) / list.length);
+      await new Promise(r => setTimeout(r, 0)); // let the UI breathe / GC run
     }
-    this.song = song; this.mode = mode;
-    this.duration = Math.max(manifest.duration || 0, ...this.tracks.map(t => t.buffer.duration));
-    const saved = song.mix?.[mode];
-    if (saved) for (const t of this.tracks) Object.assign(t, saved.tracks?.[t.id] || {});
-    this.masterValue = saved?.master ?? 100;
-    this.loop = {...{a: null, b: null, on: false}, ...(song.mix?.loop || {})};
-    this.offset = Math.min(song.mix?.position || 0, this.duration);
-    this.applyGains();
+    blob = null;
+    if (token !== this.token) return false;
+    this.tracks = tracks; this.song = song; this.mode = mode; this.rate = rate;
+    this.duration = Math.max(Number(manifest.duration) || 0, ...tracks.map(t => t.buffer.duration));
+    const mix = song.mix || {}, saved = mix[mode];
+    if (saved) for (const t of tracks) { const s = (saved.tracks || {})[t.id]; if (s) Object.assign(t, {value: clamp(Number(s.value) || 0, 0, FMAX), mute: !!s.mute, solo: !!s.solo}); }
+    this.masterValue = saved && saved.master != null ? clamp(Number(saved.master), 0, FMAX) : 100;
+    this.loop = Object.assign({a: null, b: null, on: false}, mix.loop || {});
+    this.offset = clamp(Number(mix.position) || 0, 0, this.duration);
+    if (this.offset >= this.duration - 0.5) this.offset = 0;
+    if (this.ctx) this.wire(); else this.ensureCtx();
+    return true;
   },
-  applyGains() {
-    const soloing = this.tracks.some(t => t.solo);
-    for (const t of this.tracks) {
-      const on = !t.mute && (!soloing || t.solo);
-      t.gain.gain.setTargetAtTime(on ? dbToGain(sliderToDb(t.value)) : 0, this.ctx.currentTime, 0.02);
-    }
-    this.master.gain.setTargetAtTime(dbToGain(sliderToDb(this.masterValue)), this.ctx.currentTime, 0.02);
+  applyGains(now) {
+    if (!this.ctx || !this.master) return;
+    const t0 = this.ctx.currentTime, soloing = this.tracks.some(t => t.solo);
+    const set = (param, v) => { if (now) { param.cancelScheduledValues(t0); param.setValueAtTime(v, t0); } else param.setTargetAtTime(v, t0, 0.02); };
+    for (const t of this.tracks) if (t.gain) set(t.gain.gain, !t.mute && (!soloing || t.solo) ? dbToGain(sliderToDb(t.value)) : 0);
+    set(this.master.gain, dbToGain(sliderToDb(this.masterValue)));
   },
   start(at) {
     this.stopSources();
-    this.offset = Math.max(0, Math.min(at ?? this.offset, this.duration));
-    const when = this.ctx.currentTime + 0.06;
+    const ctx = this.ctx, L = this.loop;
+    const loopOn = L.on && L.a != null && L.b != null && L.b - L.a > 0.1;
+    let off = clamp(at == null ? this.offset : at, 0, this.duration);
+    if (loopOn && (off < L.a || off >= L.b)) off = L.a;
+    const when = ctx.currentTime + 0.05; // one start time for every track = sample-synced
     this.sources = this.tracks.map(t => {
-      const s = this.ctx.createBufferSource(); s.buffer = t.buffer; s.connect(t.gain);
-      if (this.offset < t.buffer.duration) s.start(when, this.offset);
+      const s = ctx.createBufferSource(); s.buffer = t.buffer; s.connect(t.gain);
+      if (loopOn && L.a < t.buffer.duration) { s.loop = true; s.loopStart = L.a; s.loopEnd = Math.min(L.b, t.buffer.duration); }
+      if (off < t.buffer.duration) s.start(when, off);
       return s;
     });
-    this.startedAt = when; this.playing = true;
+    this.offset = off; this.startedAt = when; this.playing = true;
+    this.activeLoop = loopOn ? {a: L.a, b: L.b} : null;
   },
-  stopSources() { for (const s of this.sources) { try { s.stop(); } catch {} } this.sources = []; },
-  async play() { await this.ctx.resume(); this.start(this.offset >= this.duration - 0.05 ? 0 : this.offset); },
-  pause() { if (!this.playing) return; this.offset = this.position(); this.stopSources(); this.playing = false; },
-  seek(t) { const was = this.playing; if (was) this.start(t); else this.offset = Math.max(0, Math.min(t, this.duration)); },
+  stopSources() { for (const s of this.sources) { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} } this.sources = []; },
+  async play() {
+    if (!this.song) return;
+    const el = silentAudio(); if (el) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+    const ctx = this.ensureCtx();
+    if (ctx.state !== 'running') {
+      // resume() must be called inside the tap (iOS); some old iOS versions never settle it.
+      const ok = await Promise.race([ctx.resume().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 1500))]);
+      if (!ok || this.ctx.state !== 'running') { await this.resetCtx(); await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 1500))]); }
+    }
+    if (!this.song) return;
+    this.start(this.offset >= this.duration - 0.05 ? 0 : this.offset);
+  },
+  pause() {
+    if (!this.playing) return;
+    this.offset = this.position(); this.stopSources(); this.playing = false; this.activeLoop = null;
+    if (silentEl) silentEl.pause();
+  },
+  seek(t) { t = clamp(t, 0, this.duration); if (this.playing) this.start(t); else this.offset = t; },
+  restart() { if (this.playing) this.start(this.position()); },
   tick() {
     if (!this.playing) return;
-    const pos = this.position();
-    if (this.loop.on && this.loop.a != null && this.loop.b != null && this.loop.b > this.loop.a && pos >= this.loop.b) { this.start(this.loop.a); return; }
-    if (pos >= this.duration) { this.pause(); this.offset = 0; }
+    if (!this.activeLoop && this.position() >= this.duration - 0.01) { this.pause(); this.offset = 0; }
   },
   unload() {
-    this.stopSources(); this.playing = false;
-    if (this.ctx) this.ctx.close().catch(() => {});
-    this.ctx = null; this.tracks = []; this.song = null;
+    this.token++;
+    this.stopSources(); this.playing = false; this.activeLoop = null;
+    for (const t of this.tracks) { try { t.gain.disconnect(); t.analyser.disconnect(); } catch (e) {} t.buffer = null; }
+    if (this.master) { try { this.master.disconnect(); } catch (e) {} this.master = null; }
+    if (silentEl) silentEl.pause();
+    this.tracks = []; this.song = null; this.mode = null;
   },
   snapshot() {
-    return {tracks: Object.fromEntries(this.tracks.map(t => [t.id, {value: t.value, mute: t.mute, solo: t.solo}])), master: this.masterValue};
+    const tracks = {}; for (const t of this.tracks) tracks[t.id] = {value: t.value, mute: t.mute, solo: t.solo};
+    return {tracks, master: this.masterValue};
   },
 };
 let saveTimer = null;
-function saveMix() {
+function saveMix(now) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
+  const run = () => {
     const song = player.song; if (!song) return;
-    song.mix = {...(song.mix || {}), [player.mode]: player.snapshot(), loop: player.loop, position: player.position()};
-    await DB.put('songs', song);
-  }, 400);
+    const mix = Object.assign({}, song.mix || {}); mix[player.mode] = player.snapshot();
+    mix.loop = Object.assign({}, player.loop); mix.position = player.position(); mix.lastMode = player.mode;
+    song.mix = mix;
+    DB.put('songs', song).catch(e => { if (isQuota(e)) toast(QUOTA_MSG); });
+  };
+  if (now) run(); else saveTimer = setTimeout(run, 400);
 }
 
 /* ---------- UI ---------- */
 let songs = [], currentFolder = 'Alle songs', screen = 'library';
 const view = $('#view'), title = $('#title'), back = $('#back');
-function folders() { return ['Alle songs', ...new Set(songs.map(s => s.folder).filter(f => f && f !== 'Alle songs'))]; }
+function folders() { const set = []; for (const s of songs) if (s.folder && s.folder !== 'Alle songs' && set.indexOf(s.folder) < 0) set.push(s.folder); if (currentFolder !== 'Alle songs' && set.indexOf(currentFolder) < 0) set.push(currentFolder); return ['Alle songs'].concat(set.sort((a, b) => a.localeCompare(b, 'nl'))); }
+function setHeaderHeight() { document.documentElement.style.setProperty('--hh', `${$('#hdr').offsetHeight}px`); }
+window.addEventListener('resize', setHeaderHeight); window.addEventListener('orientationchange', () => setTimeout(setHeaderHeight, 300));
+function toast(msg) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = esc(msg); view.insertBefore(b, view.firstChild); }
+
+const LOADING_KEY = 'hlil-oefen-loading';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
 async function showLibrary(message) {
+  if (player.song) saveMix(true);
   screen = 'library'; player.unload(); clearInterval(player.timer);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
-  songs = (await DB.all('songs')).sort((a, b) => a.title.localeCompare(b.title, 'nl'));
+  try { songs = (await DB.all('songs')) || []; } catch (e) { songs = []; message = `Opslag kan niet gelezen worden: ${esc(errText(e))}`; }
+  songs.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nl'));
+  if (screen !== 'library') return;
   title.textContent = 'HL-ILS Oefen-app'; back.hidden = true;
   const list = songs.filter(s => currentFolder === 'Alle songs' || s.folder === currentFolder);
+  const iosHint = IOS && !STANDALONE && location.protocol.indexOf('http') === 0
+    ? '<div class="banner info">Tip: zet de app eerst op je beginscherm (Safari → <b>Deel</b> → <b>Zet op beginscherm</b>) en voeg je songs daar toe. Songs die je hier in Safari toevoegt, zie je niet in de app op het beginscherm.</div>' : '';
   view.innerHTML = `
-    ${message ? `<div class="banner">${message}</div>` : ''}
-    <div class="row" style="margin-bottom:10px"><button class="primary" id="add">＋ Song toevoegen</button><button id="newfolder">＋ Map</button></div>
+    ${message ? `<div class="banner">${message}</div>` : ''}${iosHint}
+    <div class="row" style="margin-bottom:10px"><label class="btn primary filebtn">＋ Song toevoegen<input id="file" type="file" multiple aria-label="Oefenpakket kiezen"></label><button id="newfolder">＋ Map</button></div>
     <div class="chips">${folders().map(f => `<button class="chip ${f === currentFolder ? 'on' : ''}" data-folder="${esc(f)}">${esc(f)}</button>`).join('')}</div>
-    ${list.length ? list.map(s => `<div class="song"><div class="t" data-open="${s.id}" role="button" tabindex="0"><b>${esc(s.title)}</b><small>${fmt(s.duration)} · ${s.manifest.channels.length} sporen · ${s.manifest.groups.length} groepen${currentFolder === 'Alle songs' && s.folder !== 'Alle songs' ? ` · 📁 ${esc(s.folder)}` : ''}</small></div><button data-open="${s.id}" class="primary" aria-label="Openen">▶</button><button data-more="${s.id}" class="ghost" aria-label="Meer">⋯</button></div>`).join('')
+    ${list.length ? list.map(s => `<div class="song"><div class="t" data-open="${esc(s.id)}" role="button" tabindex="0"><b>${esc(s.title)}</b><small>${fmt(s.duration)} · ${s.manifest.channels.length} sporen · ${s.manifest.groups.length} groepen${currentFolder === 'Alle songs' && s.folder !== 'Alle songs' ? ` · 📁 ${esc(s.folder)}` : ''}</small></div><button data-open="${esc(s.id)}" class="primary" aria-label="Openen">▶</button><button data-more="${esc(s.id)}" class="ghost" aria-label="Meer">⋯</button></div>`).join('')
       : `<div class="empty">Nog geen songs${currentFolder !== 'Alle songs' ? ' in deze map' : ''}.<br><br>Ontvang een <b>oefenpakket (.hlmix)</b> via WhatsApp en voeg het hier toe.</div>`}
-    <div class="drop" id="drop">${/Android/i.test(navigator.userAgent) ? 'Android: in WhatsApp het bestand openen → <b>Delen</b> → <b>HL Oefenen</b>, of hier op ＋ Song toevoegen.' : /iPad|iPhone/i.test(navigator.userAgent) ? 'iPhone/iPad: in WhatsApp het bestand openen → Delen → <b>Bewaar in Bestanden</b>, dan hier ＋ Song toevoegen.' : 'Sleep een oefenpakket (.hlmix) hierheen of klik ＋ Song toevoegen.'}</div>
+    <div class="drop" id="drop">${/Android/i.test(UA) ? 'Android: in WhatsApp het bestand openen → <b>Delen</b> → <b>HL Oefenen</b>, of hier op ＋ Song toevoegen.' : IOS ? 'iPhone/iPad: in WhatsApp het bestand openen → Delen → <b>Bewaar in Bestanden</b>, dan hier ＋ Song toevoegen → Blader.' : 'Sleep een oefenpakket (.hlmix) hierheen of klik ＋ Song toevoegen.'}</div>
     <p class="muted" style="font-size:.8rem;margin-top:18px">Songs blijven op dit toestel bewaard. Versie ${APP_VERSION}.</p>`;
+  setHeaderHeight();
 }
 
-async function showPlayer(id) {
-  const song = songs.find(s => s.id === id) || (await DB.get('songs', id)); if (!song) return showLibrary();
+async function showPlayer(id, autoplay) {
+  const song = songs.find(s => s.id === id) || (await DB.get('songs', id).catch(() => null)); if (!song) return showLibrary();
   screen = 'player'; back.hidden = false; title.textContent = song.title;
-  const mode = song.mix?.lastMode || effectiveMode();
-  view.innerHTML = `<div class="panel"><b>Song laden…</b><div class="muted">${mode === 'groups' ? 'Groepen' : 'Alle kanalen apart'} · eerste keer kan even duren</div><div class="progress"><i id="prog"></i></div></div>`;
+  clearInterval(player.timer);
+  const mode = (song.mix && song.mix.lastMode) || autoMode(song);
+  const rate = sampleRateFor(song, mode), n = trackCount(song, mode), est = estimateMB(n, song.duration, rate);
+  view.innerHTML = `<div class="panel"><b>Song laden…</b><div class="muted">${mode === 'groups' ? 'Groepen' : 'Alle kanalen apart'} · ${n} sporen · ca. ${Math.round(est)} MB geheugen</div><div class="progress"><i id="prog"></i></div></div>
+    ${mode === 'channels' && est > memoryBudgetMB() ? '<div class="banner">Dit is veel voor dit toestel. Loopt het vast, kies dan <b>Groepen</b>.</div>' : ''}`;
+  setHeaderHeight();
+  lsSet(LOADING_KEY, JSON.stringify({id: song.id, mode, rate}));
+  let ok;
   try {
-    await player.load(song, mode, f => { const p = $('#prog'); if (p) p.style.width = `${Math.round(f * 100)}%`; });
+    ok = await player.load(song, mode, f => { const p = $('#prog'); if (p) p.style.width = `${Math.round(f * 100)}%`; });
   } catch (e) {
-    const memory = /memory|allocation|RangeError|EncodingError|decode/i.test(String(e?.name) + String(e?.message));
-    view.innerHTML = `<div class="banner">Laden mislukt: ${esc(e.message || e)}${memory && mode === 'channels' ? '<br>Dit toestel heeft waarschijnlijk te weinig geheugen voor alle kanalen apart. Probeer <b>Groepen</b>.' : ''}</div><div class="row">${mode === 'channels' ? `<button class="primary" data-switch-mode="groups" data-song="${song.id}">Groepen gebruiken</button>` : ''}<button id="tolib">Terug</button></div>`;
+    lsSet(LOADING_KEY, null);
+    if (screen !== 'player') return;
+    player.unload();
+    const memory = /memory|allocation|RangeError|EncodingError|decode|Not ?Supported/i.test(String(e && e.name) + errText(e));
+    view.innerHTML = `<div class="banner">Laden mislukt: ${esc(errText(e))}${memory && mode === 'channels' ? '<br>Dit toestel heeft waarschijnlijk te weinig geheugen voor alle kanalen apart. Probeer <b>Groepen</b>.' : memory ? '<br>Probeer in ⚙︎ Instellingen de geluidskwaliteit <b>Zuinig</b>.' : ''}</div><div class="row">${mode === 'channels' ? `<button class="primary" data-switch-mode="groups" data-song="${esc(song.id)}">Groepen gebruiken</button>` : ''}<button id="tolib">Terug</button></div>`;
     return;
   }
-  song.mix = {...(song.mix || {}), lastMode: mode}; DB.put('songs', song);
+  lsSet(LOADING_KEY, null);
+  if (!ok || screen !== 'player' || player.song !== song) return;
+  song.mix = Object.assign({}, song.mix || {}, {lastMode: mode}); DB.put('songs', song).catch(() => {});
   renderPlayer();
-  clearInterval(player.timer);
-  player.timer = setInterval(() => { player.tick(); updateTransport(); updateMeters(); }, 60);
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.metadata = new MediaMetadata({title: song.title, artist: 'HL-ILS oefenen'});
-    navigator.mediaSession.setActionHandler('play', () => togglePlay(true));
-    navigator.mediaSession.setActionHandler('pause', () => togglePlay(false));
-    navigator.mediaSession.setActionHandler('seekbackward', () => player.seek(player.position() - 10));
-    navigator.mediaSession.setActionHandler('seekforward', () => player.seek(player.position() + 10));
+  player.timer = setInterval(frame, 100);
+  if ('mediaSession' in navigator && window.MediaMetadata) {
+    try { navigator.mediaSession.metadata = new MediaMetadata({title: song.title, artist: 'HL-ILS oefenen'}); } catch (e) {}
+    const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+    h('play', () => togglePlay(true)); h('pause', () => togglePlay(false));
+    h('seekbackward', () => { player.seek(player.position() - 10); updateTransport(); });
+    h('seekforward', () => { player.seek(player.position() + 10); updateTransport(); });
   }
+  if (autoplay) togglePlay(true);
 }
+let frameN = 0;
+function frame() { player.tick(); updateTransport(); if (!document.hidden && (++frameN & 1)) updateMeters(); }
 
 // Same grouping as HL-ILS (by WING channel name): drums, bass, guitars, ...
 const GROUP_ICONS = {drums: '🥁', bass: '🎸', guitars: '🎸', keys: '🎹', vocals: '🎤', click: '⏱️', other: '🎚️'};
+function faderHtml(key, value, label) {
+  const pct = (value / FMAX * 100).toFixed(2);
+  return `<div class="fader" data-fader="${key}" role="slider" tabindex="0" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="${FMAX}" aria-valuenow="${value}"><div class="rail"></div><div class="fill" style="height:${pct}%"></div><div class="zero"></div><div class="knob" style="bottom:${pct}%"></div></div>`;
+}
 function stripHtml(t, i) {
   return `<div class="strip" data-i="${i}"><div class="icon" aria-hidden="true">${GROUP_ICONS[t.group] || GROUP_ICONS.other}</div><div class="name" title="${esc(t.name)}">${esc(t.name)}</div>
-    <div class="fwrap"><input class="fader" type="range" min="0" max="115" step="1" value="${t.value}" data-fader="${i}" aria-label="${esc(t.name)} volume"><div class="meter"><i data-meter="${i}"></i></div></div>
+    <div class="fwrap">${faderHtml(i, t.value, `${t.name} volume`)}<div class="meter"><i data-meter="${i}"></i></div></div>
     <div class="db" data-db="${i}">${dbText(t.value)}</div>
-    <div class="ms"><button class="m ${t.mute ? 'on' : ''}" data-mute="${i}">M</button><button class="s ${t.solo ? 'on' : ''}" data-solo="${i}">S</button></div></div>`;
+    <div class="ms"><button class="m ${t.mute ? 'on' : ''}" data-mute="${i}" aria-label="Stil">M</button><button class="s ${t.solo ? 'on' : ''}" data-solo="${i}" aria-label="Solo">S</button></div></div>`;
 }
+let meterEls = [];
 function renderPlayer() {
   const p = player, L = p.loop;
   view.innerHTML = `
     <div class="transport">
-      <div class="row"><button class="big primary" id="play">${p.playing ? '❚❚' : '▶'}</button><button id="rew" aria-label="10 s terug">↺ 10</button><button id="fwd" aria-label="10 s vooruit">10 ↻</button><span class="time" id="time">${fmt(p.position())} / ${fmt(p.duration)}</span></div>
+      <div class="row"><button class="big primary" id="play" aria-label="Afspelen / pauze">${p.playing ? '❚❚' : '▶'}</button><button id="rew" aria-label="10 s terug">↺ 10</button><button id="fwd" aria-label="10 s vooruit">10 ↻</button><span class="time" id="time">${fmt(p.position())} / ${fmt(p.duration)}</span></div>
       <input class="seek" id="seek" type="range" min="0" max="${p.duration}" step="0.1" value="${p.position()}" aria-label="Positie">
       <div class="row"><button class="loop" id="setA">A ${L.a != null ? fmt(L.a) : '–'}</button><button class="loop" id="setB">B ${L.b != null ? fmt(L.b) : '–'}</button><button class="loop ${L.on ? 'on' : ''}" id="loopon">🔁 Herhalen</button><button class="loop" id="loopclear">Wissen</button>
         <span style="flex:1"></span><div class="seg" role="group" aria-label="Weergave"><button data-mode="channels" class="${p.mode === 'channels' ? 'on' : ''}">Kanalen</button><button data-mode="groups" class="${p.mode === 'groups' ? 'on' : ''}">Groepen</button></div><button id="reset">Mix resetten</button></div>
     </div>
     <div class="strips">${p.tracks.map(stripHtml).join('')}
-      <div class="strip master"><div class="name"><b>Totaal</b></div><div class="fwrap"><input class="fader" type="range" min="0" max="115" step="1" value="${p.masterValue}" data-master aria-label="Totaal volume"></div><div class="db" data-db="m">${dbText(p.masterValue)}</div><div class="ms"><button id="unsolo" title="Alle solo/mute uit">↺</button></div></div>
-    </div>`;
+      <div class="strip master"><div class="name"><b>Totaal</b></div><div class="fwrap">${faderHtml('m', p.masterValue, 'Totaal volume')}</div><div class="db" data-db="m">${dbText(p.masterValue)}</div><div class="ms"><button id="unsolo" aria-label="Alle solo en mute uit">↺ M/S</button></div></div>
+    </div>
+    <p class="muted" style="font-size:.8rem">Schuif omhoog/omlaag om te regelen · dubbeltik = 0 dB${IOS ? ' · geen geluid? Zet de stille-modus-schakelaar uit en het volume omhoog' : ''}.</p>`;
+  meterEls = p.tracks.map((t, i) => view.querySelector(`[data-meter="${i}"]`));
+  setHeaderHeight();
 }
+let seekDragging = false;
 function updateTransport() {
   if (screen !== 'player') return;
   const pos = player.position(), seek = $('#seek'), time = $('#time');
-  if (seek && !seek.matches(':active')) seek.value = pos;
-  if (time) time.textContent = `${fmt(pos)} / ${fmt(player.duration)}`;
+  if (seek && !seekDragging) seek.value = pos;
+  if (time && !seekDragging) time.textContent = `${fmt(pos)} / ${fmt(player.duration)}`;
   const play = $('#play'); if (play) play.textContent = player.playing ? '❚❚' : '▶';
 }
 const meterData = new Uint8Array(256);
 function updateMeters() {
   if (screen !== 'player') return;
-  player.tracks.forEach((t, i) => {
-    const el = document.querySelector(`[data-meter="${i}"]`); if (!el) return;
+  for (let i = 0; i < player.tracks.length; i++) {
+    const el = meterEls[i], t = player.tracks[i]; if (!el || !t.analyser) continue;
     let peak = 0;
-    if (player.playing) { t.analyser.getByteTimeDomainData(meterData); for (const v of meterData) peak = Math.max(peak, Math.abs(v - 128)); }
+    if (player.playing) { t.analyser.getByteTimeDomainData(meterData); for (let k = 0; k < meterData.length; k++) { const d = Math.abs(meterData[k] - 128); if (d > peak) peak = d; } }
     el.style.height = `${Math.min(100, (peak / 128) * 140)}%`;
-  });
+  }
 }
 async function togglePlay(force) {
-  const want = force ?? !player.playing;
-  if (want) await player.play(); else player.pause();
+  const want = force == null ? !player.playing : force;
+  try { if (want) await player.play(); else player.pause(); }
+  catch (e) { toast(`Afspelen lukt niet: ${errText(e)}`); }
   updateTransport(); saveMix();
 }
 
-function openDialog(html) { const d = $('#dlg'); d.innerHTML = html; d.showModal(); return d; }
-function settingsDialog() {
+/* ---------- faders (custom: vertical range inputs are unreliable on old Safari/Chrome) ---------- */
+function faderValue(key) { return key === 'm' ? player.masterValue : (player.tracks[key] || {}).value; }
+function setFader(el, v) {
+  v = clamp(Math.round(v), 0, FMAX);
+  const key = el.dataset.fader;
+  if (key === 'm') player.masterValue = v; else { const t = player.tracks[key]; if (!t) return; t.value = v; }
+  const pct = `${(v / FMAX * 100).toFixed(2)}%`;
+  el.querySelector('.knob').style.bottom = pct; el.querySelector('.fill').style.height = pct;
+  el.setAttribute('aria-valuenow', v);
+  const db = $(`[data-db="${key}"]`); if (db) db.textContent = dbText(v);
+  player.applyGains(); saveMix();
+}
+let drag = null, lastTap = {key: null, t: 0};
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.fader'); if (!el || screen !== 'player') return;
+  e.preventDefault();
+  const key = el.dataset.fader, now = Date.now();
+  if (lastTap.key === key && now - lastTap.t < 350) { setFader(el, 100); lastTap = {key: null, t: 0}; return; }
+  lastTap = {key, t: now};
+  // Relative drag: touching a fader never makes it jump (safe while scrolling past).
+  drag = {el, id: e.pointerId, y: e.clientY, v: faderValue(key), h: el.getBoundingClientRect().height || 200};
+  try { el.setPointerCapture(e.pointerId); } catch (err) {}
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  e.preventDefault();
+  const v = drag.v + (drag.y - e.clientY) / drag.h * FMAX;
+  if (Math.round(v) !== faderValue(drag.el.dataset.fader)) setFader(drag.el, v);
+});
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { if (drag && e.pointerId === drag.id) drag = null; }));
+document.addEventListener('keydown', e => {
+  const el = e.target.closest && e.target.closest('.fader');
+  if (el && screen === 'player') {
+    const step = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10}[e.key];
+    if (step) { e.preventDefault(); setFader(el, faderValue(el.dataset.fader) + step); }
+    else if (e.key === 'Home' || e.key === '0') { e.preventDefault(); setFader(el, 100); }
+    return;
+  }
+  if (screen === 'player' && (e.code === 'Space' || e.key === ' ') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); }
+  if (e.key === 'Escape' && !$('#dlg').hidden) closeDialog();
+});
+
+/* ---------- dialogs (own modal: <dialog> needs iOS 15.4+) ---------- */
+function closeDialog() { const d = $('#dlg'); d.hidden = true; $('.sheet', d).innerHTML = ''; }
+function openDialog(html) { const d = $('#dlg'), s = $('.sheet', d); s.innerHTML = html; d.hidden = false; s.close = closeDialog; return s; }
+$('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDialog(); });
+async function settingsDialog() {
   const d = openDialog(`<h3 style="margin-top:0">Instellingen</h3>
-    <label class="field">Weergave bij openen<select id="s-mode"><option value="auto">Automatisch (${lowMemoryDevice() ? 'groepen' : 'kanalen'} op dit toestel)</option><option value="channels">Alle kanalen apart</option><option value="groups">Gegroepeerd (max. 7)</option></select></label>
+    <label class="field">Weergave bij openen<select id="s-mode"><option value="auto">Automatisch (volgens geheugen van dit toestel)</option><option value="channels">Alle kanalen apart</option><option value="groups">Gegroepeerd (max. 7)</option></select></label>
     <label class="field">Geluidskwaliteit / geheugen<select id="s-rate"><option value="auto">Automatisch</option><option value="22050">Zuinig (22 kHz)</option><option value="32000">Normaal (32 kHz)</option><option value="44100">Hoog (44 kHz, veel geheugen)</option></select></label>
-    <p class="muted" style="font-size:.85rem">Alle kanalen apart gebruikt het meeste geheugen. Sluit de app of kies Groepen als ze vastloopt.</p>
+    <p class="muted" style="font-size:.85rem">Alle kanalen apart gebruikt het meeste geheugen. Loopt de app vast of sluit ze vanzelf, kies dan Groepen of Zuinig.</p>
+    <p class="muted" style="font-size:.85rem" id="s-store"></p>
+    <p class="muted" style="font-size:.8rem">Versie ${APP_VERSION}</p>
     <div class="row" style="justify-content:flex-end"><button id="s-close" class="primary">Klaar</button></div>`);
   $('#s-mode', d).value = settings.mode; $('#s-rate', d).value = settings.rate;
   $('#s-close', d).onclick = () => { settings.mode = $('#s-mode', d).value; settings.rate = $('#s-rate', d).value; saveSettings(); d.close(); };
+  if (navigator.storage && navigator.storage.estimate) {
+    try { const est = await navigator.storage.estimate(); const el = $('#s-store', d); if (el && est.quota) el.textContent = `Opslag: ${Math.round((est.usage || 0) / 1048576)} MB gebruikt van ca. ${Math.round(est.quota / 1048576)} MB.`; } catch (e) {}
+  }
 }
 function songMenu(id) {
   const s = songs.find(x => x.id === id); if (!s) return;
   const d = openDialog(`<h3 style="margin-top:0">${esc(s.title)}</h3>
     <label class="field">Naam<input id="m-title" value="${esc(s.title)}"></label>
-    <label class="field">Map<select id="m-folder">${folders().map(f => `<option ${f === s.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nieuwe map…</option></select></label>
-    <p class="muted" style="font-size:.85rem">${(s.size / 1048576).toFixed(1)} MB · toegevoegd ${new Date(s.added).toLocaleDateString('nl-BE')}</p>
-    <div class="row" style="justify-content:space-between"><button id="m-del" style="border-color:var(--bad)">Verwijderen</button><button id="m-save" class="primary">Bewaren</button></div>`);
+    <label class="field">Map<select id="m-folder">${folders().map(f => `<option value="${esc(f)}" ${f === s.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nieuwe map…</option></select></label>
+    <p class="muted" style="font-size:.85rem">${((s.size || 0) / 1048576).toFixed(1)} MB · toegevoegd ${new Date(s.added).toLocaleDateString('nl-BE')}</p>
+    <div class="row" style="justify-content:space-between"><button id="m-del" style="border-color:var(--bad)">Verwijderen</button><button id="m-cancel">Annuleren</button><button id="m-save" class="primary">Bewaren</button></div>`);
+  $('#m-cancel', d).onclick = () => d.close();
   $('#m-save', d).onclick = async () => {
     let folder = $('#m-folder', d).value;
     if (folder === '__new') folder = (prompt('Naam van de nieuwe map:') || '').trim() || s.folder;
-    s.title = $('#m-title', d).value.trim() || s.title; s.folder = folder; await DB.put('songs', s); d.close(); showLibrary();
+    s.title = $('#m-title', d).value.trim() || s.title; s.folder = folder;
+    try { await DB.put('songs', s); } catch (e) { toast(isQuota(e) ? QUOTA_MSG : `Bewaren mislukt: ${errText(e)}`); }
+    d.close(); showLibrary();
   };
-  $('#m-del', d).onclick = async () => { if (!confirm(`"${s.title}" van dit toestel verwijderen?`)) return; await DB.del('songs', id); await DB.del('files', id); d.close(); showLibrary(); };
+  $('#m-del', d).onclick = async () => {
+    if (!confirm(`"${s.title}" van dit toestel verwijderen?`)) return;
+    try { await DB.delSong(id); } catch (e) { toast(`Verwijderen mislukt: ${errText(e)}`); }
+    d.close(); showLibrary();
+  };
 }
 
+/* ---------- events ---------- */
+let busy = false;
 document.addEventListener('click', async e => {
-  const b = e.target.closest('button,[data-open]'); if (!b) return;
-  if (b.id === 'add') return $('#file').click();
+  const b = e.target.closest && e.target.closest('button,[data-open]'); if (!b) return;
+  if (b.id === 'reload') return location.reload();
   if (b.id === 'settings') return settingsDialog();
-  if (b.id === 'back' || b.id === 'tolib') { saveMix(); return showLibrary(); }
+  if (b.id === 'back' || b.id === 'tolib') return showLibrary();
   if (b.id === 'newfolder') { const name = (prompt('Naam van de map (bv. Set december):') || '').trim(); if (name) { currentFolder = name; showLibrary(`Map "${esc(name)}" gemaakt: voeg songs toe of verplaats ze via ⋯.`); } return; }
   if (b.dataset.folder) { currentFolder = b.dataset.folder; return showLibrary(); }
-  if (b.dataset.open) return showPlayer(b.dataset.open);
+  if (b.dataset.open) { if (busy) return; busy = true; try { const c = player.ensureCtx(); if (c.state !== 'running') c.resume().catch(() => {}); } catch (err) {} try { await showPlayer(b.dataset.open); } finally { busy = false; } return; }
   if (b.dataset.more) return songMenu(b.dataset.more);
-  if (b.dataset.switchMode) { const s = await DB.get('songs', b.dataset.song); s.mix = {...(s.mix || {}), lastMode: b.dataset.switchMode}; await DB.put('songs', s); songs = await DB.all('songs'); return showPlayer(s.id); }
-  if (screen !== 'player') return;
+  if (b.dataset.switchMode) {
+    const s = songs.find(x => x.id === b.dataset.song); if (!s) return showLibrary();
+    s.mix = Object.assign({}, s.mix || {}, {lastMode: b.dataset.switchMode}); await DB.put('songs', s).catch(() => {});
+    return showPlayer(s.id);
+  }
+  if (screen !== 'player' || !player.song) return;
   const p = player;
   if (b.id === 'play') return togglePlay();
   if (b.id === 'rew') { p.seek(p.position() - 10); return updateTransport(); }
   if (b.id === 'fwd') { p.seek(p.position() + 10); return updateTransport(); }
-  if (b.id === 'setA') { p.loop.a = p.position(); if (p.loop.b != null && p.loop.b <= p.loop.a) p.loop.b = null; renderPlayer(); return saveMix(); }
-  if (b.id === 'setB') { const pos = p.position(); if (p.loop.a == null || pos > p.loop.a) { p.loop.b = pos; p.loop.on = p.loop.a != null; } renderPlayer(); return saveMix(); }
-  if (b.id === 'loopon') { if (p.loop.a != null && p.loop.b != null) { p.loop.on = !p.loop.on; if (p.loop.on && (p.position() < p.loop.a || p.position() > p.loop.b)) p.seek(p.loop.a); } renderPlayer(); return saveMix(); }
-  if (b.id === 'loopclear') { p.loop = {a: null, b: null, on: false}; renderPlayer(); return saveMix(); }
+  if (b.id === 'setA') { p.loop.a = p.position(); if (p.loop.b != null && p.loop.b <= p.loop.a + 0.1) { p.loop.b = null; p.loop.on = false; } p.restart(); renderPlayer(); return saveMix(); }
+  if (b.id === 'setB') { const pos = p.position(); if (p.loop.a == null || pos > p.loop.a + 0.1) { p.loop.b = pos; p.loop.on = p.loop.a != null; p.restart(); } renderPlayer(); return saveMix(); }
+  if (b.id === 'loopon') { if (p.loop.a != null && p.loop.b != null) { p.loop.on = !p.loop.on; p.restart(); } renderPlayer(); return saveMix(); }
+  if (b.id === 'loopclear') { p.loop = {a: null, b: null, on: false}; p.restart(); renderPlayer(); return saveMix(); }
   if (b.id === 'reset') { p.tracks.forEach(t => Object.assign(t, {value: 100, mute: false, solo: false})); p.masterValue = 100; p.applyGains(); renderPlayer(); return saveMix(); }
   if (b.id === 'unsolo') { p.tracks.forEach(t => Object.assign(t, {mute: false, solo: false})); p.applyGains(); renderPlayer(); return saveMix(); }
   if (b.dataset.mode && b.dataset.mode !== p.mode) {
-    const id = p.song.id, wasPlaying = p.playing, pos = p.position();
-    saveMix(); await new Promise(r => setTimeout(r, 450));
-    const s = await DB.get('songs', id); s.mix = {...(s.mix || {}), lastMode: b.dataset.mode, position: pos}; await DB.put('songs', s);
-    songs = await DB.all('songs'); await showPlayer(id); if (wasPlaying && screen === 'player') togglePlay(true); return;
+    if (busy) return; busy = true;
+    try {
+      const song = p.song, wasPlaying = p.playing;
+      saveMix(true);
+      song.mix = Object.assign({}, song.mix, {lastMode: b.dataset.mode});
+      await DB.put('songs', song).catch(() => {});
+      await showPlayer(song.id, wasPlaying);
+    } finally { busy = false; }
+    return;
   }
-  if (b.dataset.mute) { const t = p.tracks[b.dataset.mute]; t.mute = !t.mute; b.classList.toggle('on', t.mute); p.applyGains(); return saveMix(); }
-  if (b.dataset.solo) { const t = p.tracks[b.dataset.solo]; t.solo = !t.solo; b.classList.toggle('on', t.solo); p.applyGains(); return saveMix(); }
+  if (b.dataset.mute) { const t = p.tracks[b.dataset.mute]; if (!t) return; t.mute = !t.mute; b.classList.toggle('on', t.mute); p.applyGains(); return saveMix(); }
+  if (b.dataset.solo) { const t = p.tracks[b.dataset.solo]; if (!t) return; t.solo = !t.solo; b.classList.toggle('on', t.solo); p.applyGains(); return saveMix(); }
 });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.open && e.target.tagName !== 'BUTTON') { e.preventDefault(); e.target.click(); } });
+// Seek bar: preview while dragging, jump once on release (restarting 16 sources per
+// pixel of drag stutters on old phones).
 document.addEventListener('input', e => {
+  if (e.target.id !== 'seek' || screen !== 'player') return;
+  seekDragging = true; const time = $('#time'); if (time) time.textContent = `${fmt(Number(e.target.value))} / ${fmt(player.duration)}`;
+});
+document.addEventListener('change', async e => {
   const t = e.target;
-  if (screen !== 'player') return;
-  if (t.id === 'seek') { player.seek(Number(t.value)); return updateTransport(); }
-  if (t.dataset.fader !== undefined) { const tr = player.tracks[t.dataset.fader]; tr.value = Number(t.value); $(`[data-db="${t.dataset.fader}"]`).textContent = dbText(tr.value); player.applyGains(); saveMix(); }
-  if (t.dataset.master !== undefined) { player.masterValue = Number(t.value); $('[data-db="m"]').textContent = dbText(player.masterValue); player.applyGains(); saveMix(); }
+  if (t.id === 'seek' && screen === 'player') { seekDragging = false; player.seek(Number(t.value)); updateTransport(); saveMix(); return; }
+  if (t.id === 'file') {
+    const files = Array.prototype.slice.call(t.files || []);
+    if (!files.length) return;
+    view.insertAdjacentHTML('afterbegin', '<div class="panel">Toevoegen…</div>');
+    const r = await importFiles(files);
+    t.value = '';
+    showLibrary(importMessage(r));
+  }
 });
-document.addEventListener('dblclick', e => { const f = e.target.closest('[data-fader]'); if (f) { f.value = 100; f.dispatchEvent(new Event('input', {bubbles: true})); } });
-document.addEventListener('keydown', e => { if (screen === 'player' && e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveMix(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (player.song) saveMix(true); }
+  else if (swReg) swReg.update().catch(() => {});
+});
+window.addEventListener('pagehide', () => { if (player.song) saveMix(true); });
 
-$('#file').addEventListener('change', async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  if (!files.length) return;
-  view.insertAdjacentHTML('afterbegin', '<div class="panel">Toevoegen…</div>');
-  const r = await importFiles(files);
-  showLibrary([r.added.length ? `Toegevoegd: ${r.added.map(esc).join(', ')}` : '', r.failed.length ? `Niet gelukt: ${r.failed.map(esc).join('<br>')}` : ''].filter(Boolean).join('<br>'));
-});
-['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $('#drop')?.classList.add('hot'); }));
-['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); $('#drop')?.classList.remove('hot'); }));
+['dragover', 'dragenter'].forEach(n => document.addEventListener(n, e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('hot'); }));
+document.addEventListener('dragleave', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.remove('hot'); });
 document.addEventListener('drop', async e => {
-  const files = [...(e.dataTransfer?.files || [])]; if (!files.length || screen !== 'library') return;
-  const r = await importFiles(files);
-  showLibrary([r.added.length ? `Toegevoegd: ${r.added.map(esc).join(', ')}` : '', r.failed.length ? `Niet gelukt: ${r.failed.map(esc).join('<br>')}` : ''].filter(Boolean).join('<br>'));
+  e.preventDefault(); const d = $('#drop'); if (d) d.classList.remove('hot');
+  const files = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []); if (!files.length || screen !== 'library') return;
+  showLibrary(importMessage(await importFiles(files)));
 });
 
 /* Installed app on desktop (Chrome/Edge): open .hlmix files with the app. */
 if ('launchQueue' in window) launchQueue.setConsumer(async params => {
   const files = await Promise.all((params.files || []).map(h => h.getFile()));
-  if (files.length) { const r = await importFiles(files); showLibrary(r.added.length ? `Toegevoegd: ${r.added.map(esc).join(', ')}` : r.failed.map(esc).join('<br>')); }
+  if (files.length) showLibrary(importMessage(await importFiles(files)));
 });
 
+/* ---------- service worker + update banner ---------- */
+let swReg = null;
+function registerSW() {
+  if (location.protocol.indexOf('http') !== 0 || !('serviceWorker' in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => { swReg = reg; }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) $('#update').hidden = false; });
+}
+
 (async () => {
+  registerSW();
   await loadSettings();
-  if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  // Android share target: the service worker parked shared files in the inbox.
-  const inbox = await DB.takeInbox().catch(() => []);
-  if (inbox.length) {
-    const files = inbox.map(i => new File([i.blob], i.name || 'song.hlmix'));
-    const r = await importFiles(files);
-    history.replaceState(null, '', location.pathname);
-    return showLibrary([r.added.length ? `Toegevoegd uit WhatsApp: ${r.added.map(esc).join(', ')}` : '', r.failed.length ? `Niet gelukt: ${r.failed.map(esc).join('<br>')}` : ''].filter(Boolean).join('<br>'));
+  let msg = '';
+  // The previous load did not finish: on iPhone Safari that means the tab was killed (memory).
+  const crashed = lsGet(LOADING_KEY);
+  if (crashed) {
+    lsSet(LOADING_KEY, null);
+    try {
+      const c = JSON.parse(crashed), s = await DB.get('songs', c.id);
+      if (s) {
+        s.mix = Object.assign({}, s.mix || {});
+        if (c.mode === 'channels') s.mix.lastMode = 'groups';
+        else s.mix.safeRate = Math.max(22050, Math.min(Number(c.rate) || 32000, 32000) - 8000);
+        await DB.put('songs', s);
+        msg = `Het laden van "${esc(s.title)}" liep de vorige keer vast (te weinig geheugen). De app gebruikt nu een zuinigere instelling voor deze song.`;
+      }
+    } catch (e) {}
   }
-  showLibrary(location.protocol === 'file:' ? 'Losse versie (bestand). Songs blijven in deze browser bewaard; open het bestand altijd vanaf dezelfde plaats.' : '');
+  // Android share target: the service worker parked shared files in the inbox.
+  let inbox = [];
+  try { inbox = (await DB.all('inbox')) || []; } catch (e) {}
+  if (inbox.length) {
+    const files = inbox.map(i => i.blob instanceof File ? i.blob : new File([toBlob(i.blob)], i.name || 'song.hlmix'));
+    const r = await importFiles(files);
+    await DB.clear('inbox').catch(() => {});
+    msg = [msg, importMessage(r, 'Toegevoegd uit WhatsApp')].filter(Boolean).join('<br>');
+  }
+  if (/[?&]shared=/.test(location.search)) history.replaceState(null, '', location.pathname);
+  if (location.protocol === 'file:') msg = [msg, 'Losse versie (bestand). Songs blijven in deze browser bewaard; open het bestand altijd vanaf dezelfde plaats.'].filter(Boolean).join('<br>');
+  showLibrary(msg);
 })();
 </script>
 </body>
