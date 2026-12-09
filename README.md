@@ -5,9 +5,12 @@ Oefen songs thuis per instrument: elk kanaal (of elke groep) harder of stiller, 
 **Openen:** https://dannystraetmans.github.io/hlil-oefenapp/
 
 ## Installeren
-- **iPhone / iPad (Safari):** link openen → Delen → *Zet op beginscherm*.
+- **iPhone / iPad (Safari):** link openen → Delen → *Zet op beginscherm*. Voeg je songs daarna toe **in de app op het beginscherm** (Safari en de beginscherm-app hebben elk hun eigen opslag).
 - **Android (Chrome):** link openen → menu ⋮ → *App installeren* / *Toevoegen aan startscherm*.
 - **Windows (Edge / Chrome):** link openen → *App installeren* (icoon in de adresbalk). Of download de losse versie: `HL-Oefenapp.html` (zelfde map), en open die in Edge of Chrome.
+
+## Bijwerken
+De app werkt zichzelf bij zodra er internet is; verschijnt *Nieuwe versie beschikbaar*, tik dan op **Herladen**. De huidige versie staat onderaan de songlijst en in ⚙︎ Instellingen.
 
 ## Songs toevoegen
 De songs zijn **oefenpakketten (.hlmix)**, gemaakt in HL-ILS: *Recorder → Export → 🎧 Oefenpakket*, en via WhatsApp gedeeld.
@@ -20,7 +23,7 @@ Songs en je mix per song blijven op het toestel bewaard, in mappen.
 ## Kanalen of groepen
 - **Kanalen:** elk opgenomen kanaal een eigen schuif (meer geheugen).
 - **Groepen:** Drums, Bas, Gitaren, Keys, Zang, Click, Overig (werkt op elk toestel).
-Kies per song bovenaan, of de standaard in ⚙︎ Instellingen.
+Kies per song bovenaan, of de standaard in ⚙︎ Instellingen. *Automatisch* kiest volgens het geheugen van het toestel; liep een song vast, dan kiest de app de volgende keer zelf een zuinigere instelling.
 
 ## Formaat `.hlmix`
 Zip zonder compressie met `manifest.json` (`format: "hlmix"`, `version: 1`), mono AAC per kanaal (`channels/`) en per groep (`groups/`).
