@@ -1,6 +1,6 @@
 /* HL-ILS Oefen-app service worker: offline app shell + Android share target.
    Bump VERSION with every release (also APP_VERSION in index.html). */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const CACHE = `hlil-oefen-${VERSION}`;
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 const NETWORK_TIMEOUT_MS = 3500; // bad wifi in the rehearsal room: fall back to the cached app
