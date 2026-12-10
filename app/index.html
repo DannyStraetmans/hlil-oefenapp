@@ -107,7 +107,7 @@ label.field select,label.field input{width:100%;padding:10px;border-radius:10px;
    per-song mixes live in IndexedDB on this device.
    Compatibility target: iOS 14+ Safari, Android Chrome 80+, desktop Edge/Chrome/Firefox.
    (No Array.at, Object.hasOwn, structuredClone, <dialog>, CSS :has / dvh.) */
-var APP_VERSION = '1.2.0';
+var APP_VERSION = '1.3.0';
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
@@ -168,9 +168,40 @@ const DB = (() => {
     del: (store, key) => tx(store, 'readwrite', t => t.objectStore(store).delete(key)),
     clear: store => tx(store, 'readwrite', t => t.objectStore(store).clear()),
     addSong: (song, data) => tx(['files', 'songs'], 'readwrite', t => { t.objectStore('files').put(data, song.id); t.objectStore('songs').put(song); }),
-    delSong: id => tx(['files', 'songs'], 'readwrite', t => { t.objectStore('files').delete(id); t.objectStore('songs').delete(id); }),
+    // Multi-song pack: the audio is stored once (key = song.blob) and shared by every song of the pack.
+    addPack: (list, key, data) => tx(['files', 'songs'], 'readwrite', t => { t.objectStore('files').put(data, key); for (const s of list) t.objectStore('songs').put(s); }),
+    // Deletes a song; shared pack audio is only deleted with the last song that references it.
+    delSong: id => tx(['files', 'songs'], 'readwrite', t => {
+      const songsStore = t.objectStore('songs'), filesStore = t.objectStore('files');
+      const req = songsStore.get(id);
+      req.onsuccess = () => {
+        const song = req.result, key = song && song.blob;
+        songsStore.delete(id);
+        if (!key) { filesStore.delete(id); return; }
+        const rest = songsStore.getAll();
+        rest.onsuccess = () => { if (!(rest.result || []).some(s => s && s.blob === key)) filesStore.delete(key); };
+      };
+    }),
   };
 })();
+const fileKey = song => song.blob || song.id;
+// Range of a song inside a multi-song pack (seconds in the pack audio), or null.
+const songRange = song => (song && song.range && song.range.end > song.range.start ? song.range : null);
+const packDuration = song => Math.max(Number(song.manifest && song.manifest.duration) || 0, song.range ? song.range.end : 0) || song.duration;
+// Valid "songs" entries of a manifest: ascending, non-overlapping, inside the audio.
+function packSongs(manifest) {
+  if (!Array.isArray(manifest.songs)) return [];
+  const total = Number(manifest.duration) || 0, out = [];
+  manifest.songs.forEach((e, i) => {
+    if (!e) return;
+    const start = Math.max(0, Number(e.start)), end = total > 0 ? Math.min(Number(e.end), total) : Number(e.end);
+    if (!isFinite(start) || !isFinite(end) || end - start < 0.5) return;
+    out.push({title: String(e.title || '').trim() || `Song ${i + 1}`, start, end});
+  });
+  out.sort((a, b) => a.start - b.start);
+  for (let i = 1; i < out.length; i++) if (out[i].start < out[i - 1].end) out[i].start = out[i - 1].end;
+  return out.filter(e => e.end - e.start >= 0.5);
+}
 
 /* ---------- .hlmix reader (stored zip, no compression; only slices are read) ---------- */
 async function readZip(blob) {
@@ -230,15 +261,21 @@ function memoryBudgetMB() {
 }
 const estimateMB = (n, sec, rate) => n * (sec || 300) * rate * 4 / 1048576;
 function trackCount(song, mode) { return mode === 'groups' ? song.manifest.groups.length : song.manifest.channels.length; }
+// Memory to play a song. A song from a multi-song pack keeps only its own range per track,
+// but each AAC track has to be decoded whole first (one track at a time): add one full track.
+function needMB(song, mode, rate) {
+  const n = trackCount(song, mode), own = estimateMB(n, song.duration, rate);
+  return songRange(song) ? own + estimateMB(1, packDuration(song), rate) : own;
+}
 function autoMode(song) {
   if (settings.mode !== 'auto') return settings.mode;
-  return estimateMB(trackCount(song, 'channels'), song.duration, 22050) <= memoryBudgetMB() ? 'channels' : 'groups';
+  return needMB(song, 'channels', 22050) <= memoryBudgetMB() ? 'channels' : 'groups';
 }
 function sampleRateFor(song, mode) {
   if (settings.rate !== 'auto') return Number(settings.rate);
-  const n = trackCount(song, mode), budget = memoryBudgetMB();
+  const budget = memoryBudgetMB();
   const max = (song.mix && song.mix.safeRate) || 44100;
-  for (const r of [44100, 32000, 24000]) if (r <= max && estimateMB(n, song.duration, r) <= budget) return r;
+  for (const r of [44100, 32000, 24000]) if (r <= max && needMB(song, mode, r) <= budget) return r;
   return 22050;
 }
 
@@ -250,6 +287,20 @@ async function importFiles(files, folder) {
       const {manifest} = await readManifest(f);
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const name = f.name || 'song.hlmix';
+      const parts = packSongs(manifest);
+      if (parts.length) { // multi-song pack: one song per entry, one shared copy of the audio
+        const packTitle = String(manifest.title || name.replace(/\.(hlmix|zip)$/i, '')), key = `pack-${id}`, added0 = new Date().toISOString();
+        const list = parts.map((e, i) => ({id: `${id}-${i + 1}`, title: e.title, folder: packTitle, added: added0, duration: e.end - e.start,
+          manifest, size: f.size, mix: null, fileName: name, blob: key, range: {start: e.start, end: e.end},
+          pack: {id, title: packTitle, index: i, count: parts.length}}));
+        try { await DB.addPack(list, key, f); }
+        catch (e) {
+          if (isQuota(e)) throw e;
+          await DB.addPack(list, key, await blobBuffer(f));
+        }
+        added.push(`${packTitle} (${list.length} songs)`);
+        continue;
+      }
       const song = {id, title: String(manifest.title || name.replace(/\.(hlmix|zip)$/i, '')), folder: folder || currentFolder || 'Alle songs',
         added: new Date().toISOString(), duration: Number(manifest.duration) || 0, manifest, size: f.size, mix: null, fileName: name};
       try { await DB.addSong(song, f); }
@@ -291,10 +342,18 @@ function decodeWith(ctx, data) {
   });
 }
 
+// Copy [start, end) seconds out of a decoded buffer into a new, smaller one.
+function cropBuffer(ctx, buf, start, end) {
+  const r = buf.sampleRate, a = clamp(Math.round(start * r), 0, buf.length), b = clamp(Math.round(end * r), a, buf.length);
+  const out = ctx.createBuffer(buf.numberOfChannels, Math.max(1, b - a), r);
+  for (let c = 0; c < buf.numberOfChannels; c++) if (b > a) out.getChannelData(c).set(buf.getChannelData(c).subarray(a, b));
+  return out;
+}
+
 /* ---------- player engine ---------- */
 const player = {
   ctx: null, master: null, song: null, mode: null, rate: 0, tracks: [], sources: [], playing: false,
-  offset: 0, startedAt: 0, duration: 0, loop: {a: null, b: null, on: false}, activeLoop: null, timer: null, token: 0, masterValue: 100,
+  offset: 0, startedAt: 0, duration: 0, base: 0, ranged: false, loop: {a: null, b: null, on: false}, activeLoop: null, timer: null, token: 0, masterValue: 100,
   ensureCtx() {
     if (this.ctx && this.ctx.state !== 'closed') return this.ctx;
     if (!AC) throw new Error('Deze browser ondersteunt geen Web Audio. Gebruik Safari, Chrome of Edge (recente versie).');
@@ -323,34 +382,61 @@ const player = {
     if (L && p >= L.b) p = L.a + (p - L.a) % (L.b - L.a);
     return Math.min(this.duration, p);
   },
+  // Decoded full-length tracks of the last multi-song pack, kept only when the whole pack
+  // fits in the memory budget, so switching between songs of that pack needs no decoding.
+  cache: null,
+  dropCache() { this.cache = null; },
   async load(song, mode, onProgress) {
     this.unload();
     const token = ++this.token;
-    const rate = sampleRateFor(song, mode);
-    let blob = toBlob(await DB.get('files', song.id));
-    if (!blob) throw new Error('Songbestand niet gevonden op dit toestel. Voeg het oefenpakket opnieuw toe.');
-    const {zip, manifest} = await readManifest(blob);
-    const list = mode === 'groups' ? manifest.groups.map(g => ({id: g.id, name: g.name, file: g.file, group: g.id}))
-      : manifest.channels.map(c => ({id: c.id, name: c.name, file: c.file, group: c.group}));
-    const tracks = [];
-    // One track at a time, resampled to the memory-friendly rate; the compressed
-    // bytes are released (detached) by decodeAudioData before the next track.
-    let offline = null;
-    for (let i = 0; i < list.length; i++) {
+    const rate = sampleRateFor(song, mode), range = songRange(song);
+    const cacheKey = `${fileKey(song)}|${mode}|${rate}`;
+    if (!range || (this.cache && this.cache.key !== cacheKey)) this.cache = null; // free the other pack before decoding
+    const listOf = m => (mode === 'groups' ? m.groups.map(g => ({id: g.id, name: g.name, file: g.file, group: g.id}))
+      : m.channels.map(c => ({id: c.id, name: c.name, file: c.file, group: c.group})));
+    let manifest = song.manifest, tracks = [], base = 0;
+    const cached = this.cache;
+    if (cached && listOf(manifest).every(item => cached.buffers[item.id])) {
+      tracks = listOf(manifest).map(item => Object.assign({}, item, {buffer: cached.buffers[item.id], value: 100, mute: false, solo: false}));
+      base = range.start;
+      if (onProgress) onProgress(1);
+    } else {
+      this.cache = null;
+      let blob = toBlob(await DB.get('files', fileKey(song)));
+      if (!blob) throw new Error('Songbestand niet gevonden op dit toestel. Voeg het oefenpakket opnieuw toe.');
+      const read = await readManifest(blob), zip = read.zip;
+      manifest = read.manifest;
+      const list = listOf(manifest);
+      // Range song: keep the full tracks only if the whole pack fits; otherwise copy out
+      // the song's range per track and let the full decoded track go before the next one.
+      const keepFull = !!range && estimateMB(list.length, packDuration(song), rate) <= memoryBudgetMB();
+      // One track at a time, resampled to the memory-friendly rate; the compressed
+      // bytes are released (detached) by decodeAudioData before the next track.
+      let offline = null;
+      for (let i = 0; i < list.length; i++) {
+        if (token !== this.token) return false;
+        const item = list[i];
+        let buffer = null, owner = null;
+        if (OAC && !offline) { try { offline = new OAC(1, 1, rate); } catch (e) { offline = false; } }
+        if (offline) { try { buffer = await decodeWith(offline, await blobBuffer(await zip.file(item.file))); owner = offline; } catch (e) { offline = false; } }
+        if (!buffer) { owner = this.ensureCtx(); buffer = await decodeWith(owner, await blobBuffer(await zip.file(item.file))); }
+        if (range && !keepFull) buffer = cropBuffer(owner, buffer, range.start, range.end);
+        tracks.push(Object.assign({}, item, {buffer, value: 100, mute: false, solo: false}));
+        buffer = null;
+        if (onProgress) onProgress((i + 1) / list.length);
+        await new Promise(r => setTimeout(r, 0)); // let the UI breathe / GC run
+      }
+      blob = null;
       if (token !== this.token) return false;
-      const item = list[i];
-      let buffer = null;
-      if (OAC && !offline) { try { offline = new OAC(1, 1, rate); } catch (e) { offline = false; } }
-      if (offline) { try { buffer = await decodeWith(offline, await blobBuffer(await zip.file(item.file))); } catch (e) { offline = false; } }
-      if (!buffer) buffer = await decodeWith(this.ensureCtx(), await blobBuffer(await zip.file(item.file)));
-      tracks.push(Object.assign({}, item, {buffer, value: 100, mute: false, solo: false}));
-      if (onProgress) onProgress((i + 1) / list.length);
-      await new Promise(r => setTimeout(r, 0)); // let the UI breathe / GC run
+      if (keepFull) {
+        const buffers = {}; for (const t of tracks) buffers[t.id] = t.buffer;
+        this.cache = {key: cacheKey, buffers};
+        base = range.start;
+      }
     }
-    blob = null;
-    if (token !== this.token) return false;
-    this.tracks = tracks; this.song = song; this.mode = mode; this.rate = rate;
-    this.duration = Math.max(Number(manifest.duration) || 0, ...tracks.map(t => t.buffer.duration));
+    this.tracks = tracks; this.song = song; this.mode = mode; this.rate = rate; this.base = base; this.ranged = !!range;
+    this.duration = range ? Math.max(0.1, Math.min(range.end - range.start, Math.max(...tracks.map(t => t.buffer.duration)) - base))
+      : Math.max(Number(manifest.duration) || 0, ...tracks.map(t => t.buffer.duration));
     const mix = song.mix || {}, saved = mix[mode];
     if (saved) for (const t of tracks) { const s = (saved.tracks || {})[t.id]; if (s) Object.assign(t, {value: clamp(Number(s.value) || 0, 0, FMAX), mute: !!s.mute, solo: !!s.solo}); }
     this.masterValue = saved && saved.master != null ? clamp(Number(saved.master), 0, FMAX) : 100;
@@ -374,10 +460,15 @@ const player = {
     let off = clamp(at == null ? this.offset : at, 0, this.duration);
     if (loopOn && (off < L.a || off >= L.b)) off = L.a;
     const when = ctx.currentTime + 0.05; // one start time for every track = sample-synced
+    const b0 = this.base || 0; // song start inside the buffers (multi-song pack, full tracks kept)
     this.sources = this.tracks.map(t => {
       const s = ctx.createBufferSource(); s.buffer = t.buffer; s.connect(t.gain);
-      if (loopOn && L.a < t.buffer.duration) { s.loop = true; s.loopStart = L.a; s.loopEnd = Math.min(L.b, t.buffer.duration); }
-      if (off < t.buffer.duration) s.start(when, off);
+      const len = t.buffer.duration;
+      if (loopOn && b0 + L.a < len) { s.loop = true; s.loopStart = b0 + L.a; s.loopEnd = Math.min(b0 + L.b, len); }
+      if (b0 + off < len) {
+        if (this.ranged && !s.loop) s.start(when, b0 + off, Math.max(0.01, this.duration - off)); // never play into the next song
+        else s.start(when, b0 + off);
+      }
       return s;
     });
     this.offset = off; this.startedAt = when; this.playing = true;
@@ -413,7 +504,7 @@ const player = {
     for (const t of this.tracks) { try { t.gain.disconnect(); t.analyser.disconnect(); } catch (e) {} t.buffer = null; }
     if (this.master) { try { this.master.disconnect(); } catch (e) {} this.master = null; }
     if (silentEl) silentEl.pause();
-    this.tracks = []; this.song = null; this.mode = null;
+    this.tracks = []; this.song = null; this.mode = null; this.base = 0; this.ranged = false;
   },
   snapshot() {
     const tracks = {}; for (const t of this.tracks) tracks[t.id] = {value: t.value, mute: t.mute, solo: t.solo};
@@ -436,6 +527,11 @@ function saveMix(now) {
 /* ---------- UI ---------- */
 let songs = [], currentFolder = 'Alle songs', screen = 'library';
 const view = $('#view'), title = $('#title'), back = $('#back');
+// Alphabetical; the songs of a multi-song pack stay together in set order (under the pack title).
+function songOrder(a, b) {
+  const ka = a.pack ? a.pack.title : a.title, kb = b.pack ? b.pack.title : b.title;
+  return String(ka).localeCompare(String(kb), 'nl') || String(a.pack ? a.pack.id : '').localeCompare(String(b.pack ? b.pack.id : '')) || ((a.pack ? a.pack.index : -1) - (b.pack ? b.pack.index : -1)) || String(a.title).localeCompare(String(b.title), 'nl');
+}
 function folders() { const set = []; for (const s of songs) if (s.folder && s.folder !== 'Alle songs' && set.indexOf(s.folder) < 0) set.push(s.folder); if (currentFolder !== 'Alle songs' && set.indexOf(currentFolder) < 0) set.push(currentFolder); return ['Alle songs'].concat(set.sort((a, b) => a.localeCompare(b, 'nl'))); }
 function setHeaderHeight() { document.documentElement.style.setProperty('--hh', `${$('#hdr').offsetHeight}px`); }
 window.addEventListener('resize', setHeaderHeight); window.addEventListener('orientationchange', () => setTimeout(setHeaderHeight, 300));
@@ -450,7 +546,7 @@ async function showLibrary(message) {
   screen = 'library'; player.unload(); clearInterval(player.timer);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   try { songs = (await DB.all('songs')) || []; } catch (e) { songs = []; message = `Opslag kan niet gelezen worden: ${esc(errText(e))}`; }
-  songs.sort((a, b) => String(a.title).localeCompare(String(b.title), 'nl'));
+  songs.sort(songOrder);
   if (screen !== 'library') return;
   title.textContent = 'HL-ILS Oefen-app'; back.hidden = true;
   const list = songs.filter(s => currentFolder === 'Alle songs' || s.folder === currentFolder);
@@ -460,7 +556,7 @@ async function showLibrary(message) {
     ${message ? `<div class="banner">${message}</div>` : ''}${iosHint}
     <div class="row" style="margin-bottom:10px"><label class="btn primary filebtn">＋ Song toevoegen<input id="file" type="file" multiple aria-label="Oefenpakket kiezen"></label><button id="newfolder">＋ Map</button></div>
     <div class="chips">${folders().map(f => `<button class="chip ${f === currentFolder ? 'on' : ''}" data-folder="${esc(f)}">${esc(f)}</button>`).join('')}</div>
-    ${list.length ? list.map(s => `<div class="song"><div class="t" data-open="${esc(s.id)}" role="button" tabindex="0"><b>${esc(s.title)}</b><small>${fmt(s.duration)} · ${s.manifest.channels.length} sporen · ${s.manifest.groups.length} groepen${currentFolder === 'Alle songs' && s.folder !== 'Alle songs' ? ` · 📁 ${esc(s.folder)}` : ''}</small></div><button data-open="${esc(s.id)}" class="primary" aria-label="Openen">▶</button><button data-more="${esc(s.id)}" class="ghost" aria-label="Meer">⋯</button></div>`).join('')
+    ${list.length ? list.map(s => `<div class="song"><div class="t" data-open="${esc(s.id)}" role="button" tabindex="0"><b>${esc(s.title)}</b><small>${fmt(s.duration)}${s.pack ? ` · song ${s.pack.index + 1}/${s.pack.count}` : ''} · ${s.manifest.channels.length} sporen · ${s.manifest.groups.length} groepen${currentFolder === 'Alle songs' && s.folder !== 'Alle songs' ? ` · 📁 ${esc(s.folder)}` : ''}</small></div><button data-open="${esc(s.id)}" class="primary" aria-label="Openen">▶</button><button data-more="${esc(s.id)}" class="ghost" aria-label="Meer">⋯</button></div>`).join('')
       : `<div class="empty">Nog geen songs${currentFolder !== 'Alle songs' ? ' in deze map' : ''}.<br><br>Ontvang een <b>oefenpakket (.hlmix)</b> via WhatsApp en voeg het hier toe.</div>`}
     <div class="drop" id="drop">${/Android/i.test(UA) ? 'Android: in WhatsApp het bestand openen → <b>Delen</b> → <b>HL Oefenen</b>, of hier op ＋ Song toevoegen.' : IOS ? 'iPhone/iPad: in WhatsApp het bestand openen → Delen → <b>Bewaar in Bestanden</b>, dan hier ＋ Song toevoegen → Blader.' : 'Sleep een oefenpakket (.hlmix) hierheen of klik ＋ Song toevoegen.'}</div>
     <p class="muted" style="font-size:.8rem;margin-top:18px">Songs blijven op dit toestel bewaard. Versie ${APP_VERSION}.</p>`;
@@ -472,7 +568,7 @@ async function showPlayer(id, autoplay) {
   screen = 'player'; back.hidden = false; title.textContent = song.title;
   clearInterval(player.timer);
   const mode = (song.mix && song.mix.lastMode) || autoMode(song);
-  const rate = sampleRateFor(song, mode), n = trackCount(song, mode), est = estimateMB(n, song.duration, rate);
+  const rate = sampleRateFor(song, mode), n = trackCount(song, mode), est = needMB(song, mode, rate);
   view.innerHTML = `<div class="panel"><b>Song laden…</b><div class="muted">${mode === 'groups' ? 'Groepen' : 'Alle kanalen apart'} · ${n} sporen · ca. ${Math.round(est)} MB geheugen</div><div class="progress"><i id="prog"></i></div></div>
     ${mode === 'channels' && est > memoryBudgetMB() ? '<div class="banner">Dit is veel voor dit toestel. Loopt het vast, kies dan <b>Groepen</b>.</div>' : ''}`;
   setHeaderHeight();
@@ -517,6 +613,15 @@ function stripHtml(t, i) {
     <div class="db" data-db="${i}">${dbText(t.value)}</div>
     <div class="ms"><button class="m ${t.mute ? 'on' : ''}" data-mute="${i}" aria-label="Stil">M</button><button class="s ${t.solo ? 'on' : ''}" data-solo="${i}" aria-label="Solo">S</button></div></div>`;
 }
+// Previous / next song of the same multi-song pack.
+function packNav(song) {
+  if (!song || !song.pack) return '';
+  const sib = songs.filter(x => x.pack && x.pack.id === song.pack.id).sort((a, b) => a.pack.index - b.pack.index);
+  const i = sib.indexOf(song) >= 0 ? sib.indexOf(song) : sib.findIndex(x => x.id === song.id);
+  if (sib.length < 2 || i < 0) return '';
+  const prev = sib[i - 1], next = sib[i + 1];
+  return `<div class="row" style="margin-bottom:6px"><button data-goto="${prev ? esc(prev.id) : ''}" ${prev ? '' : 'disabled'} aria-label="Vorige song">‹ ${prev ? esc(prev.title) : 'Vorige'}</button><span class="muted" style="flex:1;text-align:center">${esc(song.pack.title)} · ${i + 1}/${sib.length}</span><button data-goto="${next ? esc(next.id) : ''}" ${next ? '' : 'disabled'} aria-label="Volgende song">${next ? esc(next.title) : 'Volgende'} ›</button></div>`;
+}
 let meterEls = [];
 function renderPlayer() {
   const p = player, L = p.loop;
@@ -527,6 +632,7 @@ function renderPlayer() {
       <div class="row"><button class="loop" id="setA">A ${L.a != null ? fmt(L.a) : '–'}</button><button class="loop" id="setB">B ${L.b != null ? fmt(L.b) : '–'}</button><button class="loop ${L.on ? 'on' : ''}" id="loopon">🔁 Herhalen</button><button class="loop" id="loopclear">Wissen</button>
         <span style="flex:1"></span><div class="seg" role="group" aria-label="Weergave"><button data-mode="channels" class="${p.mode === 'channels' ? 'on' : ''}">Kanalen</button><button data-mode="groups" class="${p.mode === 'groups' ? 'on' : ''}">Groepen</button></div><button id="reset">Mix resetten</button></div>
     </div>
+    ${packNav(p.song)}
     <div class="strips">${p.tracks.map(stripHtml).join('')}
       <div class="strip master"><div class="name"><b>Totaal</b></div><div class="fwrap">${faderHtml('m', p.masterValue, 'Totaal volume')}</div><div class="db" data-db="m">${dbText(p.masterValue)}</div><div class="ms"><button id="unsolo" aria-label="Alle solo en mute uit">↺ M/S</button></div></div>
     </div>
@@ -624,7 +730,7 @@ function songMenu(id) {
   const d = openDialog(`<h3 style="margin-top:0">${esc(s.title)}</h3>
     <label class="field">Naam<input id="m-title" value="${esc(s.title)}"></label>
     <label class="field">Map<select id="m-folder">${folders().map(f => `<option value="${esc(f)}" ${f === s.folder ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">＋ Nieuwe map…</option></select></label>
-    <p class="muted" style="font-size:.85rem">${((s.size || 0) / 1048576).toFixed(1)} MB · toegevoegd ${new Date(s.added).toLocaleDateString('nl-BE')}</p>
+    <p class="muted" style="font-size:.85rem">${((s.size || 0) / 1048576).toFixed(1)} MB${s.pack ? ` (gedeeld met de andere songs van "${esc(s.pack.title)}"; vrij na het verwijderen van de laatste)` : ''} · toegevoegd ${new Date(s.added).toLocaleDateString('nl-BE')}</p>
     <div class="row" style="justify-content:space-between"><button id="m-del" style="border-color:var(--bad)">Verwijderen</button><button id="m-cancel">Annuleren</button><button id="m-save" class="primary">Bewaren</button></div>`);
   $('#m-cancel', d).onclick = () => d.close();
   $('#m-save', d).onclick = async () => {
@@ -636,6 +742,7 @@ function songMenu(id) {
   };
   $('#m-del', d).onclick = async () => {
     if (!confirm(`"${s.title}" van dit toestel verwijderen?`)) return;
+    if (s.blob) player.dropCache();
     try { await DB.delSong(id); } catch (e) { toast(`Verwijderen mislukt: ${errText(e)}`); }
     d.close(); showLibrary();
   };
@@ -668,6 +775,11 @@ document.addEventListener('click', async e => {
   if (b.id === 'loopclear') { p.loop = {a: null, b: null, on: false}; p.restart(); renderPlayer(); return saveMix(); }
   if (b.id === 'reset') { p.tracks.forEach(t => Object.assign(t, {value: 100, mute: false, solo: false})); p.masterValue = 100; p.applyGains(); renderPlayer(); return saveMix(); }
   if (b.id === 'unsolo') { p.tracks.forEach(t => Object.assign(t, {mute: false, solo: false})); p.applyGains(); renderPlayer(); return saveMix(); }
+  if (b.dataset.goto) {
+    if (busy) return; busy = true;
+    try { const wasPlaying = p.playing; saveMix(true); await showPlayer(b.dataset.goto, wasPlaying); } finally { busy = false; }
+    return;
+  }
   if (b.dataset.mode && b.dataset.mode !== p.mode) {
     if (busy) return; busy = true;
     try {

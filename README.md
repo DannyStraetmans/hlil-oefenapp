@@ -20,10 +20,15 @@ De songs zijn **oefenpakketten (.hlmix)**, gemaakt in HL-ILS: *Recorder → Expo
 
 Songs en je mix per song blijven op het toestel bewaard, in mappen.
 
+**Pakket met meerdere songs** (bv. een hele repetitie): elke song verschijnt apart in een map met de naam van het pakket, met eigen tijdlijn, A–B, positie en mix; met *‹ / ›* in de speler ga je naar de vorige/volgende song. De audio wordt maar één keer bewaard en pas vrijgegeven als de laatste song van het pakket verwijderd is.
+
 ## Kanalen of groepen
 - **Kanalen:** elk opgenomen kanaal een eigen schuif (meer geheugen).
 - **Groepen:** Drums, Bas, Gitaren, Keys, Zang, Click, Overig (werkt op elk toestel).
 Kies per song bovenaan, of de standaard in ⚙︎ Instellingen. *Automatisch* kiest volgens het geheugen van het toestel; liep een song vast, dan kiest de app de volgende keer zelf een zuinigere instelling.
 
 ## Formaat `.hlmix`
-Zip zonder compressie met `manifest.json` (`format: "hlmix"`, `version: 1`), mono AAC per kanaal (`channels/`) en per groep (`groups/`).
+Zip zonder compressie met `manifest.json` (`format: "hlmix"`, `version: 1`), mono AAC per kanaal (`channels/`) en per groep (`groups/`). Optioneel `songs: [{title, start, end}]` (seconden in de audio, oplopend): één song per item.
+
+## Testen
+`python3 tests/mkpack.py aac /tmp/p && python3 tests/smoke.py aac "iPhone 12" /tmp/p` (Playwright) en `node tests/es2019-check.js app/index.html app/sw.js` (acorn).
